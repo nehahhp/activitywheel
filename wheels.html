@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>3 Focus Timer (Pastel, Wrapped Labels)</title>
+  <style>
+    :root{
+      --bg0:#070A10;
+      --bg1:#0B1020;
+      --cardBorder: rgba(255,255,255,0.12);
+      --text:#EAF0FF;
+      --muted:#A9B4D0;
+      --btn:#2A63FF;
+      --btn2: rgba(255,255,255,0.08);
+      --shadow: 0 14px 40px rgba(0,0,0,0.45);
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(900px 650px at 18% 10%, rgba(71,90,160,0.35) 0%, rgba(11,16,32,0.0) 60%),
+        radial-gradient(900px 650px at 86% 18%, rgba(120,70,150,0.28) 0%, rgba(11,16,32,0.0) 55%),
+        linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 100%);
+      min-height: 100vh;
+    }
+    header{
+      padding: 26px 16px 10px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    h1{
+      margin:0 0 6px;
+      font-size: 22px;
+      letter-spacing: 0.2px;
+    }
+    p{
+      margin:0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .grid{
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+    }
+    .card{
+      grid-column: span 12;
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.04));
+      border: 1px solid var(--cardBorder);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    @media (min-width: 920px){
+      .card.timer{ grid-column: span 12; }
+      .card.wheel{ grid-column: span 4; }
+    }
+    .titleRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+    .titleRow h2{
+      margin:0;
+      font-size: 16px;
+      font-weight: 750;
+      letter-spacing: 0.2px;
+    }
+
+    .canvasWrap{
+      position: relative;
+      display:flex;
+      justify-content:center;
+      padding: 10px 0 4px;
+    }
+    canvas{
+      width: 100%;
+      max-width: 330px;
+      aspect-ratio: 1/1;
+      height: auto;
+    }
+    .pointer{
+      position:absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 22px solid rgba(255, 255, 255, 0.85);
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35));
+    }
+
+    .controls{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    button{
+      appearance:none;
+      border:0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-weight: 750;
+      cursor: pointer;
+      background: var(--btn);
+      color: white;
+      box-shadow: 0 10px 22px rgba(42,99,255,0.25);
+      letter-spacing: 0.1px;
+    }
+    button.secondary{
+      background: var(--btn2);
+      color: var(--text);
+      box-shadow: none;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    button:disabled{ opacity: 0.55; cursor:not-allowed; }
+
+    .result{
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 12px;
+      color: var(--text);
+      min-height: 40px;
+      display:flex;
+      align-items:center;
+      gap: 8px;
+    }
+    .label{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    textarea{
+      width: 100%;
+      min-height: 92px;
+      margin-top: 10px;
+      resize: vertical;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    /* timer */
+    .timerRow{
+      display:flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .timerLeft{
+      display:flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .timerBox{
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.10);
+      min-width: 190px;
+    }
+    .timeBig{
+      font-size: 30px;
+      font-weight: 850;
+      letter-spacing: 0.8px;
+    }
+    .timeSub{
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .inputs{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    .field{
+      display:flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label{
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input[type="number"]{
+      width: 120px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.22);
+      color: var(--text);
+      font-weight: 750;
+      outline: none;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .dot{ width: 8px; height: 8px; border-radius: 999px; background: #6cff8f; }
+    .dot.paused{ background: #ffd24a; }
+    .dot.stopped{ background: #ff6c6c; }
+
+    .small{
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Focus Timer</h1>
+    <p>Pick a task, run the clock</p>
+  </header>
+
+  <section class="grid">
+    <div class="card timer">
+      <div class="titleRow">
+        <h2>countdown timer</h2>
+        <span class="pill" id="timerStatus">
+          <span class="dot stopped" id="statusDot"></span>
+          <span id="statusText">stopped</span>
+        </span>
+      </div>
+
+      <div class="timerRow">
+        <div class="timerLeft">
+          <div class="timerBox">
+            <div class="timeBig" id="timeDisplay">20:00</div>
+            <div class="timeSub" id="timeSub">set minutes/seconds then start</div>
+          </div>
+
+          <div class="inputs">
+            <div class="field">
+              <label for="mins">minutes</label>
+              <input id="mins" type="number" min="0" max="999" value="20" />
+            </div>
+            <div class="field">
+              <label for="secs">seconds</label>
+              <input id="secs" type="number" min="0" max="59" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="startTimer">start</button>
+          <button class="secondary" id="pauseTimer">pause / resume</button>
+          <button class="secondary" id="resetTimer">reset</button>
+          <button class="secondary" id="set20">set 20:00</button>
+        </div>
+      </div>
+
+      <div class="small">tip: keep each wheel item roughly the same time (ex: 20 minutes) so spins feel fair.</div>
+    </div>
+
+    <div class="card wheel">
+      <div class="titleRow"><h2>School wheel</h2></div>
+      <div class="canvasWrap">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel-school" width="600" height="600"></canvas>
+      </div>
+      <div class="controls">
+        <button id="spin-school">spin</button>
+        <button class="secondary" id="update-school">update wheel</button>
+        <button class="secondary" id="shuffle-school">shuffle</button>
+      </div>
+      <div class="result" id="result-school">result: —</div>
+      <div class="label">items (one per line)</div>
+      <textarea id="items-school"></textarea>
+    </div>
+
+    <div class="card wheel">
+      <div class="titleRow"><h2>SAT wheel</h2></div>
+      <div class="canvasWrap">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel-sat" width="600" height="600"></canvas>
+      </div>
+      <div class="controls">
+        <button id="spin-sat">spin</button>
+        <button class="secondary" id="update-sat">update wheel</button>
+        <button class="secondary" id="shuffle-sat">shuffle</button>
+      </div>
+      <div class="result" id="result-sat">result: —</div>
+      <div class="label">items (one per line)</div>
+      <textarea id="items-sat"></textarea>
+    </div>
+
+    <div class="card wheel">
+      <div class="titleRow"><h2>Activity wheel</h2></div>
+      <div class="canvasWrap">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel-ec" width="600" height="600"></canvas>
+      </div>
+      <div class="controls">
+        <button id="spin-ec">spin</button>
+        <button class="secondary" id="update-ec">update wheel</button>
+        <button class="secondary" id="shuffle-ec">shuffle</button>
+      </div>
+      <div class="result" id="result-ec">result: —</div>
+      <div class="label">items (one per line)</div>
+      <textarea id="items-ec"></textarea>
+    </div>
+  </section>
+
+  <script>
+    // ---------- pastel palette ----------
+    const PASTELS = [
+      "#CDE7FF", "#D9F2D0", "#FFF2C6", "#FFD6E7",
+      "#D8D5FF", "#CFF5F1", "#F6D6FF", "#E7F0FF",
+      "#DFF7E8", "#FFE9C7", "#FFD9CF", "#D7F0FF"
+    ];
+    function seededColor(i){ return PASTELS[i % PASTELS.length]; }
+
+    function splitLines(text){
+      return text.split("\n").map(s => s.trim()).filter(Boolean);
+    }
+
+    // Sentence-case-ish, while preserving short all-caps words like "US", "SAT", "EC"
+    function toSentenceCaseLabel(s){
+      const raw = String(s || "").trim();
+      if (!raw) return raw;
+
+      // keep separators intact-ish
+      const parts = raw.split(/(\s+|\/|:|-)/);
+
+      return parts.map(part => {
+        if (/^\s+$/.test(part) || part === "/" || part === ":" || part === "-") return part;
+
+        // keep acronyms (all caps) if short
+        if (/^[A-Z0-9]{1,4}$/.test(part)) return part;
+
+        // if "us" -> "US" specifically
+        if (part.toLowerCase() === "us") return "US";
+        if (part.toLowerCase() === "sat") return "SAT";
+        if (part.toLowerCase() === "ec") return "EC";
+
+        // normal word
+        return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+      }).join("");
+    }
+
+    // Build up to 2 lines that fit within maxWidth (in px) at a given font
+    function wrapTwoLines(ctx, text, maxWidth){
+      const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+      if (words.length === 0) return [""];
+
+      let line1 = "";
+      let i = 0;
+
+      while (i < words.length){
+        const test = line1 ? (line1 + " " + words[i]) : words[i];
+        if (ctx.measureText(test).width <= maxWidth || !line1){
+          line1 = test;
+          i++;
+        } else break;
+      }
+
+      let line2 = words.slice(i).join(" ");
+      // if everything fit in line1
+      if (!line2) return [line1];
+
+      // if line2 too long, shrink by removing words and adding ellipsis
+      if (ctx.measureText(line2).width > maxWidth){
+        const w2 = words.slice(i);
+        let acc = "";
+        for (let k = 0; k < w2.length; k++){
+          const test = acc ? (acc + " " + w2[k]) : w2[k];
+          const testEll = test + "…";
+          if (ctx.measureText(testEll).width <= maxWidth || !acc){
+            acc = test;
+          } else break;
+        }
+        line2 = acc ? (acc + "…") : (w2[0].slice(0, 6) + "…");
+      }
+
+      return [line1, line2];
+    }
+
+    class SpinWheel {
+      constructor({ canvas, spinBtn, updateBtn, shuffleBtn, textarea, resultEl }) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.spinBtn = spinBtn;
+        this.updateBtn = updateBtn;
+        this.shuffleBtn = shuffleBtn;
+        this.textarea = textarea;
+        this.resultEl = resultEl;
+
+        this.items = [];
+        this.angle = 0;
+        this.angVel = 0;
+        this.isSpinning = false;
+
+        this.friction = 0.985;
+        this.minStopVel = 0.0025;
+
+        this.deviceScale();
+        window.addEventListener("resize", () => { this.deviceScale(); this.draw(); });
+
+        this.spinBtn.addEventListener("click", () => this.spin());
+        this.updateBtn.addEventListener("click", () => this.updateFromTextarea());
+        this.shuffleBtn.addEventListener("click", () => this.shuffle());
+
+        this.draw();
+      }
+
+      deviceScale(){
+        const ratio = window.devicePixelRatio || 1;
+        const cssSize = Math.min(330, this.canvas.parentElement.clientWidth);
+        this.canvas.style.maxWidth = cssSize + "px";
+        const size = 600;
+        this.canvas.width = size * ratio;
+        this.canvas.height = size * ratio;
+        this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+
+      setItems(items){
+        this.items = items.length ? items : ["(add items)"];
+        this.textarea.value = this.items.join("\n");
+        this.draw();
+      }
+
+      updateFromTextarea(){
+        const items = splitLines(this.textarea.value);
+        this.items = items.length ? items : ["(add items)"];
+        this.angle = 0;
+        this.draw();
+        this.resultEl.textContent = "result: —";
+      }
+
+      shuffle(){
+        for (let i = this.items.length - 1; i > 0; i--){
+          const j = Math.floor(Math.random() * (i + 1));
+          [this.items[i], this.items[j]] = [this.items[j], this.items[i]];
+        }
+        this.textarea.value = this.items.join("\n");
+        this.draw();
+      }
+
+      spin(){
+        if (this.isSpinning) return;
+        this.isSpinning = true;
+        this.spinBtn.disabled = true;
+        this.updateBtn.disabled = true;
+        this.shuffleBtn.disabled = true;
+
+        this.angVel = 0.35 + Math.random() * 0.35;
+
+        const tick = () => {
+          this.angle += this.angVel;
+          this.angle %= (Math.PI * 2);
+          this.angVel *= this.friction;
+          this.draw();
+
+          if (this.angVel < this.minStopVel){
+            this.isSpinning = false;
+            this.angVel = 0;
+            const picked = this.getSelectedItem();
+            this.resultEl.textContent = `result: ${toSentenceCaseLabel(picked)}`;
+            this.spinBtn.disabled = false;
+            this.updateBtn.disabled = false;
+            this.shuffleBtn.disabled = false;
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+
+      getSelectedItem(){
+        const n = this.items.length;
+        if (!n) return "—";
+        const slice = (Math.PI * 2) / n;
+
+        const pointerAngle = (Math.PI * 1.5);
+        const a = (pointerAngle - this.angle) % (Math.PI * 2);
+        const normalized = (a + Math.PI * 2) % (Math.PI * 2);
+        const index = Math.floor(normalized / slice);
+        return this.items[index] ?? this.items[0];
+      }
+
+      draw(){
+        const ctx = this.ctx;
+        const w = 600, h = 600;
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w / 2, cy = h / 2;
+        const r = 262;
+
+        // subtle outer halo
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 14, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.035)";
+        ctx.fill();
+
+        // wheel base ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.fill();
+
+        const n = this.items.length;
+        const slice = (Math.PI * 2) / n;
+
+        for (let i = 0; i < n; i++){
+          const start = this.angle + i * slice;
+          const end = start + slice;
+
+          // slice fill
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, start, end);
+          ctx.closePath();
+          ctx.fillStyle = seededColor(i);
+          ctx.fill();
+
+          // soft slice border
+          ctx.strokeStyle = "rgba(18, 24, 38, 0.18)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // label layout (wrap inside slice)
+          const mid = (start + end) / 2;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(mid);
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          // text placed inward (so it stays inside wheel)
+          const rText = r * 0.67;
+
+          // approximate available width along the arc at that radius
+          const maxWidth = (rText * slice) * 0.88;
+
+          const label = toSentenceCaseLabel(this.items[i]);
+
+          // auto font-size: start bigger, step down until 2-line wrap fits
+          let fontSize = 22;     // increased default
+          const minFont = 14;
+          let lines = [];
+          while (fontSize >= minFont){
+            ctx.font = `800 ${fontSize}px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial`;
+            lines = wrapTwoLines(ctx, label, maxWidth);
+
+            // ensure both lines fit (if only 1 line, it's fine)
+            const w1 = ctx.measureText(lines[0] || "").width;
+            const w2 = lines[1] ? ctx.measureText(lines[1]).width : 0;
+            const fits = Math.max(w1, w2) <= maxWidth;
+
+            if (fits) break;
+            fontSize -= 1;
+          }
+
+          // readability styling
+          ctx.fillStyle = "rgba(18, 24, 38, 0.86)";
+          ctx.strokeStyle = "rgba(255,255,255,0.60)";
+          ctx.lineWidth = 4;
+
+          const lineHeight = Math.round(fontSize * 1.05);
+
+          // draw 1 or 2 lines centered at rText
+          if (lines.length === 1){
+            const y = 0;
+            ctx.strokeText(lines[0], rText, y);
+            ctx.fillText(lines[0], rText, y);
+          } else {
+            const y1 = -lineHeight / 2;
+            const y2 =  lineHeight / 2;
+
+            ctx.strokeText(lines[0], rText, y1);
+            ctx.fillText(lines[0], rText, y1);
+
+            ctx.strokeText(lines[1], rText, y2);
+            ctx.fillText(lines[1], rText, y2);
+          }
+
+          ctx.restore();
+        }
+
+        // center hub
+        ctx.beginPath();
+        ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(15, 18, 25, 0.55)";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.font = "800 15px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("SPIN", cx, cy);
+      }
+    }
+
+    // ---------- timer ----------
+    const timeDisplay = document.getElementById("timeDisplay");
+    const timeSub = document.getElementById("timeSub");
+    const minsInput = document.getElementById("mins");
+    const secsInput = document.getElementById("secs");
+    const startBtn = document.getElementById("startTimer");
+    const pauseBtn = document.getElementById("pauseTimer");
+    const resetBtn = document.getElementById("resetTimer");
+    const set20Btn = document.getElementById("set20");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    let remainingMs = (20 * 60) * 1000;
+    let timerId = null;
+    let mode = "stopped";
+    let endAt = null;
+
+    function pad2(n){ return String(n).padStart(2, "0"); }
+    function renderTime(){
+      const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      timeDisplay.textContent = `${m}:${pad2(s)}`;
+      document.title = `${m}:${pad2(s)} — timer`;
+    }
+    function setStatus(next){
+      mode = next;
+      statusDot.classList.remove("paused","stopped");
+      if (mode === "running"){
+        statusDot.className = "dot";
+        statusText.textContent = "running";
+        timeSub.textContent = "focus until it hits 0";
+      } else if (mode === "paused"){
+        statusDot.className = "dot paused";
+        statusText.textContent = "paused";
+        timeSub.textContent = "paused";
+      } else {
+        statusDot.className = "dot stopped";
+        statusText.textContent = "stopped";
+        timeSub.textContent = "set minutes/seconds then start";
+      }
+    }
+    function readInputsToMs(){
+      const m = Math.max(0, parseInt(minsInput.value || "0", 10));
+      const s = Math.max(0, Math.min(59, parseInt(secsInput.value || "0", 10)));
+      secsInput.value = String(s);
+      return (m * 60 + s) * 1000;
+    }
+    function stopTimer(){
+      if (timerId) clearInterval(timerId);
+      timerId = null;
+      endAt = null;
+      setStatus("stopped");
+    }
+    function beep(){
+      try{
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.type = "sine";
+        o.frequency.value = 880;
+        g.gain.value = 0.07;
+        o.start();
+        setTimeout(() => { o.stop(); ctx.close(); }, 420);
+      }catch(e){}
+    }
+    function startTimer(){
+      remainingMs = readInputsToMs();
+      if (remainingMs <= 0) remainingMs = 1000;
+
+      if (timerId) clearInterval(timerId);
+      endAt = Date.now() + remainingMs;
+      setStatus("running");
+      renderTime();
+
+      timerId = setInterval(() => {
+        remainingMs = endAt - Date.now();
+        renderTime();
+        if (remainingMs <= 0){
+          remainingMs = 0;
+          renderTime();
+          clearInterval(timerId);
+          timerId = null;
+          endAt = null;
+          setStatus("stopped");
+          beep();
+          alert("time!");
+        }
+      }, 200);
+    }
+    function pauseOrResume(){
+      if (mode === "running" && timerId){
+        clearInterval(timerId);
+        timerId = null;
+        remainingMs = Math.max(0, endAt - Date.now());
+        endAt = null;
+        setStatus("paused");
+        renderTime();
+        return;
+      }
+      if (mode === "paused" && !timerId && remainingMs > 0){
+        endAt = Date.now() + remainingMs;
+        setStatus("running");
+        timerId = setInterval(() => {
+          remainingMs = endAt - Date.now();
+          renderTime();
+          if (remainingMs <= 0){
+            remainingMs = 0;
+            renderTime();
+            clearInterval(timerId);
+            timerId = null;
+            endAt = null;
+            setStatus("stopped");
+            beep();
+            alert("time!");
+          }
+        }, 200);
+      }
+    }
+
+    startBtn.addEventListener("click", startTimer);
+    pauseBtn.addEventListener("click", pauseOrResume);
+    resetBtn.addEventListener("click", () => {
+      stopTimer();
+      remainingMs = readInputsToMs();
+      renderTime();
+    });
+    set20Btn.addEventListener("click", () => {
+      minsInput.value = "20";
+      secsInput.value = "0";
+      if (mode !== "running"){
+        remainingMs = readInputsToMs();
+        renderTime();
+      }
+    });
+    minsInput.addEventListener("change", () => { if (mode !== "running"){ remainingMs = readInputsToMs(); renderTime(); }});
+    secsInput.addEventListener("change", () => { if (mode !== "running"){ remainingMs = readInputsToMs(); renderTime(); }});
+
+    remainingMs = readInputsToMs();
+    renderTime();
+    setStatus("stopped");
+
+    // ---------- defaults (as requested) ----------
+    const schoolItems = [
+      "English",
+      "Precalculus",
+      "US History",
+      "Chemistry",
+      "Debate",
+      "Computer Science",
+      "Business"
+    ];
+
+    const satItems = [
+      "Reading",
+      "Writing",
+      "Math",
+      "Vocabulary review",
+      "Timed mini section",
+      "Error log review"
+    ];
+
+    const ecItems = [
+      "Coding project: Next small step",
+      "Coding project: Debug",
+      "Coding project: Build 1 feature",
+      "Portfolio / GitHub cleanup",
+      "Learn 1 new concept (tutorial)",
+      "Write a short project update"
+    ];
+
+    // ---------- init wheels ----------
+    const wheelSchool = new SpinWheel({
+      canvas: document.getElementById("wheel-school"),
+      spinBtn: document.getElementById("spin-school"),
+      updateBtn: document.getElementById("update-school"),
+      shuffleBtn: document.getElementById("shuffle-school"),
+      textarea: document.getElementById("items-school"),
+      resultEl: document.getElementById("result-school")
+    });
+    wheelSchool.setItems(schoolItems);
+
+    const wheelSat = new SpinWheel({
+      canvas: document.getElementById("wheel-sat"),
+      spinBtn: document.getElementById("spin-sat"),
+      updateBtn: document.getElementById("update-sat"),
+      shuffleBtn: document.getElementById("shuffle-sat"),
+      textarea: document.getElementById("items-sat"),
+      resultEl: document.getElementById("result-sat")
+    });
+    wheelSat.setItems(satItems);
+
+    const wheelEc = new SpinWheel({
+      canvas: document.getElementById("wheel-ec"),
+      spinBtn: document.getElementById("spin-ec"),
+      updateBtn: document.getElementById("update-ec"),
+      shuffleBtn: document.getElementById("shuffle-ec"),
+      textarea: document.getElementById("items-ec"),
+      resultEl: document.getElementById("result-ec")
+    });
+    wheelEc.setItems(ecItems);
+  </script>
+</body>
+</html>
